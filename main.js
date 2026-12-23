@@ -461,7 +461,7 @@ function _0x1c81() {
 (function() {
     "use strict";
 
-    const provider = "google";
+    const provider = "esri";
     const multiplayerServer = "default"
 
     window.geofsNewHDState = true;
@@ -473,7 +473,7 @@ function _0x1c81() {
             window.geofs.multiplayerHost = multiplayerServer;
         }
 
-        switch (provider) {
+                switch (provider) {
             case "cache":
                 window.geofs.api.imageryProvider = new window.Cesium.UrlTemplateImageryProvider({
                     maximumLevel: 21,
@@ -482,6 +482,14 @@ function _0x1c81() {
                     url: "http://localhost/map/{z}/{x}/{y}"
                 });
                 break;
+            case "esri":   
+                window.geofs.api.imageryProvider = new window.Cesium.UrlTemplateImageryProvider({
+                    maximumLevel: 18,
+                    hasAlphaChannel: false,
+                    url: "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                    credit: "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+                });
+                break;     
             case "google":
                 window.geofs.api.imageryProvider = new window.Cesium.UrlTemplateImageryProvider({
                     maximumLevel: 21,
@@ -534,7 +542,7 @@ function _0x1c81() {
     //document.querySelectorAll("body > div.geofs-adbanner.geofs-adsense-container")[0].remove();
 })();
 // ==UserScript==
-//          GeoFS Better Turning Radius 
+//          GeoFS Better Turning Radius
 //     http://tampermonkey.net/
 //       1.5
 //   Hard-locks 165-deg taxiing, 130kt Takeoff, and 125kt Stall floor.
@@ -552,7 +560,10 @@ function _0x1c81() {
         if (window.geofs && geofs.aircraft && geofs.aircraft.instance) {
             console.log("Code Active");
 
-            setInterval(function() {
+            let rawYaw = 0;
+            let hookedValues = null;
+
+          setInterval(function() {
                 let v = geofs.animation.values;
                 let inst = geofs.aircraft.instance;
                 let def = inst.definition;
@@ -567,8 +578,9 @@ function _0x1c81() {
                 def.Vspeeds.VS0 = 125;  // Full Flaps Stall floor
 
                 // --- 2. FAIL-SAFE STEERING (165-Deg) ---
-                let rawYaw = 0;
-                if (v && Object.getOwnPropertyDescriptor(v, 'yaw')?.configurable !== false) {
+                if (v !== hookedValues && Object.getOwnPropertyDescriptor(v, 'yaw')?.configurable !== false) {
+                    hookedValues = v;
+                    rawYaw = v.yaw || 0;
                     Object.defineProperty(v, 'yaw', {
                         get: function() {
                             // Safety: No extreme turns if Autopilot is on or Speed > 40kts
@@ -620,7 +632,7 @@ function _0x1c81() {
 // ==UserScript==
 // @name         GeoFS Taxiway Lights
 // @version      1
-// @description  Adds taxiway lights 
+// @description  Adds taxiway lights
 // @author       Itzmedev7
 // @match        https://geo-fs.com/geofs.php*
 // @match        https://*.geo-fs.com/geofs.php*
@@ -1367,7 +1379,7 @@ const log = (e, t = "log") => console[t]("%c[%cLivery%cSelector%c] %c", LOG_STYL
         if (!/^[a-f0-9]{40}$/.test(commit)) jsDelivr = githubRepo;
         jsDelivr = jsDelivr.replace("@main", `@${commit}`);
     } catch (err) {jsDelivr = githubRepo};
-    
+
     // styles
     fetch(`${jsDelivr}/styles.css`).then(async data => {
         const styleTag = createTag('style', { type: 'text/css' });
@@ -1386,7 +1398,7 @@ const log = (e, t = "log") => console[t]("%c[%cLivery%cSelector%c] %c", LOG_STYL
         'data-onhide': '{geofs.savePreferencesPanel()}'
     });
     listDiv.innerHTML = generateListHTML();
-    
+
     // one big event listener for the main livery list instead of multiple event listeners
     const livList = document.querySelector("#liverylist");
     livList.addEventListener('click', function ({ target }) {
@@ -1404,7 +1416,7 @@ const log = (e, t = "log") => console[t]("%c[%cLivery%cSelector%c] %c", LOG_STYL
         e.target.onerror = null;
         e.target.src = defaultThumb;
     }, true);
-    
+
     document.querySelector("#listDiv > ul#favorites").addEventListener("click", function ({ target }) {
         if (target.nodeName != "LI") return;
         const $match = $(`#liverylist > [id='${$(target).attr("id").replace("_favorite", "_button")}']`) // find the matching livery list item
@@ -1468,9 +1480,9 @@ const log = (e, t = "log") => console[t]("%c[%cLivery%cSelector%c] %c", LOG_STYL
 async function handleLiveryJson(data) {
     const json = await data.json();
     Object.keys(json).forEach(key => liveryobj[key] = json[key]);
-    
+
     if (liveryobj.commit) jsDelivr = jsDelivr.replace("@main", "@" + liveryobj.commit)
-    
+
     if (liveryobj.version != version) {
         document.querySelector('.livery-list h3').appendChild(
             createTag('a', {
